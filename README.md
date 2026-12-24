@@ -7,7 +7,7 @@ AI analyst whose answers are grounded in the balls actually bowled.
 The match with id `demo` is **always live**: a new ball every 3 seconds, forever.
 
 - Architecture, data model and the reconnect design: [ARCHITECTURE.md](./ARCHITECTURE.md)
-- Live URL: _add the published URL here after publishing_
+- Live URL: https://hello-there-happy-place-25.lovable.app
 
 ## Feature status
 
