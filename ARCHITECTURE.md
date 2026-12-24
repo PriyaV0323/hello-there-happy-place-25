@@ -102,8 +102,8 @@ erDiagram
   }
 ```
 
-Access rules (row-level security): matches, balls, user display names and non-flagged chat are readable
-by anyone; predictions are readable only by their owner. **Nothing is writable from the browser**: every
+Access rules (row-level security): matches, balls and non-flagged chat are readable
+by anyone; predictions are readable only by their owner; the users table is read only by the server. **Nothing is writable from the browser**: every
 write goes through a server function that checks the session and uses a server-only key.
 
 ## The always-live simulator
