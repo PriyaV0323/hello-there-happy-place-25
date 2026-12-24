@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
+import { Route as ApiMatchesMatchIdStreamRouteImport } from './routes/api/matches.$matchId.stream'
 import { Route as ApiPublicMatchesMatchIdBallsRouteImport } from './routes/api/public/matches.$matchId.balls'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMatchesMatchIdStreamRoute = ApiMatchesMatchIdStreamRouteImport.update({
+  id: '/api/matches/$matchId/stream',
+  path: '/api/matches/$matchId/stream',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMatchesMatchIdBallsRoute =
   ApiPublicMatchesMatchIdBallsRouteImport.update({
     id: '/api/public/matches/$matchId/balls',
@@ -40,12 +46,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/matches/$matchId/stream': typeof ApiMatchesMatchIdStreamRoute
   '/api/public/matches/$matchId/balls': typeof ApiPublicMatchesMatchIdBallsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/matches/$matchId/stream': typeof ApiMatchesMatchIdStreamRoute
   '/api/public/matches/$matchId/balls': typeof ApiPublicMatchesMatchIdBallsRoute
 }
 export interface FileRoutesById {
@@ -53,19 +61,30 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/matches/$matchId/stream': typeof ApiMatchesMatchIdStreamRoute
   '/api/public/matches/$matchId/balls': typeof ApiPublicMatchesMatchIdBallsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/api/auth/$' | '/api/public/matches/$matchId/balls'
+    | '/'
+    | '/login'
+    | '/api/auth/$'
+    | '/api/matches/$matchId/stream'
+    | '/api/public/matches/$matchId/balls'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/api/auth/$' | '/api/public/matches/$matchId/balls'
+  to:
+    | '/'
+    | '/login'
+    | '/api/auth/$'
+    | '/api/matches/$matchId/stream'
+    | '/api/public/matches/$matchId/balls'
   id:
     | '__root__'
     | '/'
     | '/login'
     | '/api/auth/$'
+    | '/api/matches/$matchId/stream'
     | '/api/public/matches/$matchId/balls'
   fileRoutesById: FileRoutesById
 }
@@ -73,6 +92,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiMatchesMatchIdStreamRoute: typeof ApiMatchesMatchIdStreamRoute
   ApiPublicMatchesMatchIdBallsRoute: typeof ApiPublicMatchesMatchIdBallsRoute
 }
 
@@ -99,6 +119,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/matches/$matchId/stream': {
+      id: '/api/matches/$matchId/stream'
+      path: '/api/matches/$matchId/stream'
+      fullPath: '/api/matches/$matchId/stream'
+      preLoaderRoute: typeof ApiMatchesMatchIdStreamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/matches/$matchId/balls': {
       id: '/api/public/matches/$matchId/balls'
       path: '/api/public/matches/$matchId/balls'
@@ -113,6 +140,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiMatchesMatchIdStreamRoute: ApiMatchesMatchIdStreamRoute,
   ApiPublicMatchesMatchIdBallsRoute: ApiPublicMatchesMatchIdBallsRoute,
 }
 export const routeTree = rootRouteImport

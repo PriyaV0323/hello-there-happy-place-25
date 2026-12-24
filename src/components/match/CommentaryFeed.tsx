@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { tokenClass } from "@/components/match/Scoreboard";
-import type { FeedStatus } from "@/hooks/use-match-feed";
+import type { FeedStatus, FeedTransport } from "@/hooks/use-match-feed";
 import type { BallDTO, MatchDTO } from "@/lib/match.types";
 import { cn } from "@/lib/utils";
 
@@ -29,10 +29,12 @@ export function CommentaryFeed({
   match,
   balls,
   status,
+  transport,
   lastSeenSeq,
   highlightSeq,
   onSimulateDrop,
 }: {
+  transport: FeedTransport;
   match: MatchDTO;
   balls: BallDTO[];
   status: FeedStatus;
@@ -53,7 +55,8 @@ export function CommentaryFeed({
         <div className="min-w-0">
           <h2 className="font-display text-xl font-semibold uppercase">Ball by ball</h2>
           <p className="truncate text-xs text-muted-foreground" data-testid="last-seen">
-            Last ball seen: #{lastSeenSeq} · a new ball every {match.ballIntervalSeconds}s
+            Last ball seen: #{lastSeenSeq} · a new ball every {match.ballIntervalSeconds}s ·{" "}
+            <span data-testid="transport">{transport === "push" ? "live push" : "checking every 2s"}</span>
           </p>
         </div>
         <Button

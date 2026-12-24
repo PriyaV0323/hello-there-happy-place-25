@@ -78,7 +78,7 @@ function MatchCentre() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const tab: TabId = TABS.find((t) => t.id === search.tab)?.id ?? "live";
-  const { balls, chat, status, lastSeenSeq, addChat, simulateDrop } = useMatchFeed(MATCH_ID, initial);
+  const { balls, chat, status, transport, lastSeenSeq, addChat, simulateDrop } = useMatchFeed(MATCH_ID, initial);
   const [highlightSeq, setHighlightSeq] = useState<number | null>(null);
   const latest = balls[balls.length - 1] ?? null;
   const match = initial.match;
@@ -111,6 +111,7 @@ function MatchCentre() {
             match={match}
             balls={balls}
             status={status}
+            transport={transport}
             lastSeenSeq={lastSeenSeq}
             highlightSeq={highlightSeq}
             onSimulateDrop={() => simulateDrop(10)}

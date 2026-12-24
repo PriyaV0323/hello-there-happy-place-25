@@ -28,6 +28,8 @@ export interface SyncDTO {
   hasMore: boolean;
   /** True when the caller was too far behind and got a fresh snapshot instead of every ball. */
   resynced: boolean;
+  /** When the next ball is due (ISO time); null when unknown. */
+  nextBallAt: string | null;
   chat: ChatDTO[];
   serverTime: string;
 }

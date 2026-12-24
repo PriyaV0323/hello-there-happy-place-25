@@ -131,18 +131,20 @@ export async function latestBall(matchId: string): Promise<BallRow | null> {
  * Advances the always-live match to "now". One ball is due every
  * ball_interval_seconds since the anchor; any request can generate the due balls.
  * Generation is deterministic and inserts ignore duplicates, so concurrent ticks agree.
- * Returns the latest ball_seq.
+ * Returns the latest ball_seq and when the next ball is due (so a push stream can wake up for it).
  */
-export async function tickMatch(m: MatchRow): Promise<number> {
-  if (m.status !== "live") return m.last_ball_seq;
+export async function tickMatch(m: MatchRow): Promise<{ latestSeq: number; nextBallAt: string | null }> {
+  if (m.status !== "live") return { latestSeq: m.last_ball_seq, nextBallAt: null };
   const intervalMs = m.ball_interval_seconds * 1000;
   const now = Date.now();
-  let dueSeq = m.sim_anchor_seq + Math.floor((now - Date.parse(m.sim_anchor_at)) / intervalMs);
-  if (dueSeq <= m.last_ball_seq) return m.last_ball_seq;
+  const anchorAt = Date.parse(m.sim_anchor_at);
+  const dueAt = (seq: number) => new Date(anchorAt + (seq - m.sim_anchor_seq) * intervalMs).toISOString();
+  let dueSeq = m.sim_anchor_seq + Math.floor((now - anchorAt) / intervalMs);
+  if (dueSeq <= m.last_ball_seq) return { latestSeq: m.last_ball_seq, nextBallAt: dueAt(m.last_ball_seq + 1) };
 
   const last = await latestBall(m.id);
   const lastSeq = last?.ball_seq ?? 0;
-  if (dueSeq <= lastSeq) return lastSeq;
+  if (dueSeq <= lastSeq) return { latestSeq: lastSeq, nextBallAt: dueAt(lastSeq + 1) };
 
   let reanchor: { sim_anchor_at: string; sim_anchor_seq: number } | null = null;
   if (dueSeq - lastSeq > MAX_BALLS_PER_TICK) {
@@ -182,7 +184,8 @@ export async function tickMatch(m: MatchRow): Promise<number> {
     const { error: resolveError } = await supabaseAdmin.rpc("resolve_predictions", { p_match_id: m.id });
     if (resolveError) console.error("Could not settle predictions", resolveError.message);
   }
-  return dueSeq;
+  // After a re-anchor the ball just generated was due "now", so the next one is one interval away.
+  return { latestSeq: dueSeq, nextBallAt: reanchor ? new Date(now + intervalMs).toISOString() : dueAt(dueSeq + 1) };
 }
 
 async function loadChat(matchId: string, afterChatId: number | null): Promise<ChatDTO[]> {
@@ -221,8 +224,9 @@ export async function syncMatch(
   if (!m) return null;
 
   let latestSeq = m.last_ball_seq;
+  let nextBallAt: string | null = null;
   try {
-    latestSeq = await tickMatch(m);
+    ({ latestSeq, nextBallAt } = await tickMatch(m));
   } catch (error) {
     // Reads still work if a tick fails; the next request retries it.
     console.error("Simulator tick failed", error);
@@ -232,9 +236,17 @@ export async function syncMatch(
   const snapshot = afterSeq === null || resynced;
 
   const base = supabaseAdmin.from("balls").select("*").eq("match_id", matchId);
-  const { data, error } = snapshot
-    ? await base.order("ball_seq", { ascending: false }).limit(SNAPSHOT_SIZE)
-    : await base.gt("ball_seq", afterSeq).order("ball_seq", { ascending: true }).limit(CATCHUP_PAGE);
+  // Nothing new since the caller's cursor: skip the read (the push stream asks often).
+  const upToDate = !snapshot && afterSeq !== null && latestSeq <= afterSeq;
+  // Balls and chat are independent reads, so they run side by side.
+  const [{ data, error }, chat] = await Promise.all([
+    upToDate
+      ? Promise.resolve({ data: [] as BallRow[], error: null })
+      : snapshot
+        ? base.order("ball_seq", { ascending: false }).limit(SNAPSHOT_SIZE)
+        : base.gt("ball_seq", afterSeq).order("ball_seq", { ascending: true }).limit(CATCHUP_PAGE),
+    loadChat(matchId, afterChatId),
+  ]);
   if (error) throw new Error(`Could not load balls: ${error.message}`);
   const rows = snapshot ? [...(data ?? [])].reverse() : (data ?? []);
   const balls = rows.map(toDTO);
@@ -246,7 +258,8 @@ export async function syncMatch(
     latestSeq: Math.max(latestSeq, lastReturned),
     hasMore: lastReturned < latestSeq,
     resynced,
-    chat: await loadChat(matchId, afterChatId),
+    nextBallAt,
+    chat,
     serverTime: new Date().toISOString(),
   };
 }
