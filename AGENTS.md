@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- **Live data has one read path.** Clients read balls and chat only through `syncMatch` (after_seq cursor); new live data rides the same poll. Why: catch-up and live updates must share one code path.
+- **The simulator stays pure.** `src/lib/cricket/engine.ts` has no I/O, clock or unseeded randomness; ball N+1 depends only on the state after ball N and its seq. Why: concurrent servers must generate identical rows.
+- **Browser never writes to the database.** Every write is a server function in `src/lib/*.functions.ts` that checks the session, with logic in `*.server.ts`. Why: balls, points and chat authorship must not be forgeable.
+- **Rules live in tested pure modules.** Cricket, prediction-slot and moderation rules go in `src/lib` with tests in `src/test`. Why: they decide points and what is allowed.
